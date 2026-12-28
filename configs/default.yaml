@@ -1,0 +1,12 @@
+# Specified settings in Sections IV and VI. See reference.yaml for open choices.
+clients: 10
+rounds: 200
+local_epochs: 10
+batch_size: 128
+learning_rate: 0.05
+weight_decay: 0.0001
+backbone: resnet18
+pretrained: true
+beta: 1.0
+loss_interval: 20
+loss_threshold: 1.0

@@ -1,0 +1,11 @@
+{
+  "1": {
+    "resources": {"0": [4.0, 2.0, 3.0]},
+    "epochs": {"1": 2},
+    "failed": [2],
+    "delays": {"0": 0.0},
+    "profiles_after": [{"domain":"image"}, {"domain":"image"}, {"domain":"image"}, {"domain":"image"}]
+  },
+  "2": {"participants": [0, 1]},
+  "3": {"participants": [1, 2]}
+}

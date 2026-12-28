@@ -1,0 +1,22 @@
+# Offline test fixture only. These settings do not define a benchmark.
+dataset: toy
+alpha: 1.0
+backbone: tiny
+pretrained: false
+clients: 3
+experts: 4
+k_min: 1
+k_max: 3
+resources:
+- [3, 3, 3]
+- [2, 2, 2]
+- [1, 1, 1]
+rounds: 3
+local_epochs: 1
+batch_size: 8
+loss_interval: 2
+checkpoint_interval: 1
+partition: iid
+gate_channels: [4, 8]
+gate_hidden: 12
+device: cpu

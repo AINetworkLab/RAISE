@@ -1,0 +1,35 @@
+# Provisional settings for a runnable reference, not reported hyperparameters.
+# See docs/SETTINGS.md before comparing numbers with the manuscript.
+
+# Allocation and ranking. Resource order: compute, bandwidth, memory.
+experts: 10
+k_min: 1
+k_max: 4
+omega: [0.3333333333333333, 0.3333333333333333, 0.3333333333333333]
+epsilon: 1.0e-8
+lambda_s: 0.5
+
+# Personalization. Null step sizes inherit learning_rate.
+gate_channels: [16, 32]
+gate_hidden: 64
+eta_gate: null
+eta_local: null
+eta_expert: null
+aggregate_gate: false
+reference_after: null
+
+# Participation and metadata. Null participants means all clients.
+anonymity_k: 2
+participants: null
+resources: null
+trace: null
+metadata: null
+
+# Data split and local runtime options.
+partition: dirichlet
+partition_file: null
+seed: 42
+data_root: datasets
+download: false
+device: auto
+checkpoint_interval: 10
