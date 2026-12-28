@@ -2,35 +2,36 @@
 
 **Resource-Adaptive Intelligent Selection of Experts for Federated Mixture-of-Experts Training**
 
-RAISE is a federated mixture-of-experts (FedMoE) framework that adapts expert selection to each client's resources and local data. Before training starts in each round, a client decides **how many global experts to download** and **which ones to train**.
+[![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-32668E)](requirements.txt) [![Code license: MIT](https://img.shields.io/badge/Code%20license-MIT-267354)](LICENSE)
 
-Why make both decisions up front? A device with limited memory or bandwidth may slow down an entire round if it has to train as many experts as a more capable device. And if every client downloads the same two experts, the rest of the pool receives no updates, even when local routing is perfectly balanced.
+RAISE is a federated mixture-of-experts (FedMoE) framework. Each round, a client's resources determine **how many global experts to download**. Local data and past selections across clients determine **which ones to train**.
 
-[Quick start](#try-it-offline) · [Algorithm and equations](docs/METHOD.md) · [Configuration](docs/SETTINGS.md) · [Ablations](#ablations)
+A smaller expert budget reduces the workload on clients with limited memory or bandwidth. Selection history addresses a different problem. If every client downloads the same two experts, the rest of the pool receives no updates, even when local routing is perfectly balanced.
+
+[Quick start](#try-it-offline) · [Algorithm and equations](docs/METHOD.md) · [Configuration](docs/SETTINGS.md) · [Results](#results-reported-in-the-paper) · [Ablations](#ablations) · [Citation](#citation)
 
 ## How RAISE works
+
+![One round of RAISE. C1 selects E1, E3 and E4. C2 selects E2 and E4. C3 selects E2. The server aggregates each global expert separately.](docs/framework.png)
 
 1. **Set an expert budget.** Each client uses its computing capacity, available memory, and bandwidth to determine the number of global experts it will train.
 2. **Select experts.** The client scores eligible experts on its local data. A popularity penalty favors less frequently selected experts when their local scores are close. The server computes popularity from cumulative client requests across rounds.
 3. **Train and aggregate.** Each client downloads its selected experts and keeps that set fixed for the round. A local gate combines their predictions with a private expert's prediction for each input. The server aggregates updates separately for each global expert, weighting them by the contributing clients' dataset sizes.
 
-### Example round
+In the figure, C3 can train just one global expert. E1 has a higher local affinity than E2, but its larger popularity penalty puts E2 first. The server then combines the updates to E2 from C2 and C3, while E3 receives an update only from C1.
 
-Three clients share a pool of four global experts. Their budgets determine how many experts they can download, while their rankings determine which experts they choose.
+<details>
+<summary>Choosing the selection weight <code>lambda_s</code></summary>
 
-| Client | Expert budget | Global experts downloaded |
-| :--- | :---: | :--- |
-| C1 | 3 | E1, E3, E4 |
-| C2 | 2 | E2, E4 |
-| C3 | 1 | E2 |
+Pass `--set lambda_s=1` to rank experts by local affinity alone. Lower values give more weight to past selection shares, so a less frequently selected expert can outrank a more popular one. The [reference configuration](configs/reference.yaml) uses `lambda_s=0.5` as a starting point.
 
-Here, E2 receives updates from C2 and C3. E3 receives an update only from C1. Each client's private expert stays on its device.
+For guidance on expert coverage, suppose all $M$ experts remain eligible, the number of participants per round is bounded, and $D$ bounds the absolute gap between any two experts' mean gate logits on every client in every round. As the total number of assignments grows without bound, Equation (40) gives $0 < \lambda_s < 1/(1+(M-1)D)$ as a sufficient condition for each expert to retain a positive share of assignments.
+
+</details>
 
 ## Results reported in the paper
 
-We compared RAISE with eight federated learning methods on MNIST, Fashion-MNIST, CIFAR-10, and CIFAR-100 at two levels of data heterogeneity. RAISE ranked first in mean Top-1 accuracy in five of the eight settings and second in the other three.
-
-The table compares RAISE with the highest-scoring alternative at each level of data heterogeneity (α). Each value is the mean Top-1 test accuracy over the final three communication rounds.
+The table shows the four CIFAR settings from Table V of the manuscript. For each dataset and level of data heterogeneity (α), it compares RAISE with the highest-scoring of eight other methods. Scores are mean Top-1 test accuracies over the final three communication rounds.
 
 | Dataset | α | RAISE | Best competing method |
 | :--- | :---: | ---: | ---: |
@@ -39,7 +40,7 @@ The table compares RAISE with the highest-scoring alternative at each level of d
 | CIFAR-100 | 0.5 | **37.14%** | 36.74% (FedMoE-DA) |
 | CIFAR-100 | 1.0 | 58.25% | **58.29%** (SCAFFOLD) |
 
-This repository provides a single-process PyTorch reference implementation of RAISE. The results above come from the paper. The offline example below checks the training protocol on generated inputs.
+This repository provides a single-process PyTorch implementation of RAISE. The comparison scores come from the manuscript. Code and checkpoints for the other methods are not included.
 
 ## Try it offline
 
@@ -129,4 +130,21 @@ python scripts/ablation.py beta --dataset cifar10 --alpha 1.0
 python scripts/ablation.py backbone --dataset cifar10 --alpha 1.0
 ```
 
-The standard local weight is `beta=1`. Zero removes the local prediction. Use `lambda_s=1` for affinity-only ranking. The two parameters affect different stages of a round.
+The standard local weight is `beta=1`. Setting `beta=0` removes the local prediction. `beta` changes the mixture weights during prediction, while `lambda_s` controls expert selection before training.
+
+## Citation
+
+To cite the software, use the following BibTeX entry.
+
+```bibtex
+@misc{raise2026software,
+  title        = {{RAISE}: Resource-Adaptive Intelligent Selection of Experts for Federated Mixture-of-Experts Training},
+  year         = {2026},
+  howpublished = {\url{https://github.com/AINetworkLab/RAISE}},
+  note         = {PyTorch reference implementation}
+}
+```
+
+## License
+
+The [MIT License](LICENSE) applies only to the source code. The manuscript and its figures, including the framework diagram above, are excluded from this license.
